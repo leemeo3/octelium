@@ -98,6 +98,11 @@ chmod +x install-cluster.sh
 ./install-cluster.sh --domain <DOMAIN>
 ```
 
+If you are installing on an existing Kubernetes cluster with your own PostgreSQL
+and Redis instances, use `octops init <DOMAIN> --bootstrap <path>` and adapt the
+sample bootstrap file in
+[`examples/bootstrap-config.yaml`](examples/bootstrap-config.yaml).
+
 Once the _Cluster_ is installed. You can start managing it as shown in the guide [here](https://octelium.com/docs/octelium/latest/overview/management).
 
 ## Try Octelium in a Codespace

@@ -1,0 +1,48 @@
+# Example bootstrap file for:
+#
+#   octops init <DOMAIN> --bootstrap examples/bootstrap-config.yaml
+#
+# Install PostgreSQL and Redis outside the octelium namespace. The installer
+# recreates the octelium namespace during cluster initialization.
+spec:
+  primaryStorage:
+    postgresql:
+      username: octelium
+      # Use either password or passwordFromSecret.
+      # password: replace-with-postgres-password
+      passwordFromSecret:
+        name: octelium-postgres
+        namespace: octelium-dbs
+        key: password
+      host: octelium-rw.octelium-dbs.svc
+      port: 5432
+      database: octelium
+      isTLS: false
+  secondaryStorage:
+    redis:
+      username: default
+      # Use either password or passwordFromSecret.
+      # password: replace-with-redis-password
+      passwordFromSecret:
+        name: octelium-redis
+        namespace: octelium-dbs
+        key: password
+      host: valkey-primary.octelium-dbs.svc
+      port: 6379
+      database: 0
+      isTLS: false
+  network:
+    # DEFAULT also resolves to DUAL_STACK.
+    # Other supported values are V4_ONLY and V6_ONLY.
+    mode: DUAL_STACK
+    v4:
+      clusterNetwork: 100.64.0.0/10
+    # v6:
+    #   clusterNetwork: fd00:100:64::/48
+    wireguard:
+      gatewayPort: 53820
+      mtu: 1280
+    quicv0:
+      enable: true
+      gatewayPort: 8443
+      mtu: 1280

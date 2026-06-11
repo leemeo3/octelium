@@ -9,6 +9,7 @@
 !/pkg/
 !/octelium-go/
 !/.github/
+!/examples/
 
 !/go.work
 !/go.work.sum
