@@ -14,15 +14,12 @@
 
 package controller
 
-import (
-	"github.com/octelium/octelium/pkg/utils/utilrand"
-	"github.com/vishvananda/netlink"
-)
+import "github.com/octelium/octelium/pkg/utils/utilrand"
 
 func (c *Controller) doSetPrefs() error {
 
 	mainTableIdx, err := func() (int, error) {
-		routes, err := netlink.RouteList(nil, c.getNetlinkFamily())
+		routes, err := netlinkRouteList(nil, c.getNetlinkFamily())
 		if err != nil {
 			return 0, err
 		}

@@ -193,7 +193,7 @@ func (c *Controller) doSetDevAddrs() error {
 		return errors.Errorf("No addresses found for the connection")
 	}
 
-	oldAddrs, err := netlink.AddrList(l, c.getNetlinkFamily())
+	oldAddrs, err := netlinkAddrList(l, c.getNetlinkFamily())
 	if err != nil {
 		return err
 	}
