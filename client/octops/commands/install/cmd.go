@@ -133,11 +133,7 @@ func setClusterResources(ctx context.Context, o *Opts) error {
 
 	k8sC := o.K8sC
 
-	dataMap := map[string][]byte{
-		"region":    pbutils.MarshalMust(o.Region),
-		"bootstrap": pbutils.MarshalMust(o.Bootstrap),
-		"domain":    []byte(o.ClusterDomain),
-	}
+	dataMap := getInitSecret(o).Data
 
 	{
 
@@ -148,12 +144,7 @@ func setClusterResources(ctx context.Context, o *Opts) error {
 				return err
 			}
 		} else if k8serr.IsNotFound(err) {
-			_, err := k8sC.CoreV1().Secrets("default").Create(ctx, &k8scorev1.Secret{
-				ObjectMeta: k8smetav1.ObjectMeta{
-					Name: "octelium-init",
-				},
-				Data: dataMap,
-			}, k8smetav1.CreateOptions{})
+			_, err := k8sC.CoreV1().Secrets("default").Create(ctx, getInitSecret(o), k8smetav1.CreateOptions{})
 			if err != nil {
 				return err
 			}
@@ -163,4 +154,18 @@ func setClusterResources(ctx context.Context, o *Opts) error {
 	}
 
 	return nil
+}
+
+func getInitSecret(o *Opts) *k8scorev1.Secret {
+	return &k8scorev1.Secret{
+		ObjectMeta: k8smetav1.ObjectMeta{
+			Name:      "octelium-init",
+			Namespace: "default",
+		},
+		Data: map[string][]byte{
+			"region":    pbutils.MarshalMust(o.Region),
+			"bootstrap": pbutils.MarshalMust(o.Bootstrap),
+			"domain":    []byte(o.ClusterDomain),
+		},
+	}
 }

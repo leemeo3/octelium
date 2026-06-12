@@ -43,12 +43,14 @@ type args struct {
 	KubeContext        string
 	BootstrapFile      string
 	Version            string
+	RenderManifests    bool
 }
 
 var examples = `
 octops init example.com --bootstrap /path/to/bootstrap.yaml
 octops init octelium.example.com --kubeconfig /path/to/kueconfig --bootstrap /path/to/bootstrap.yaml
 octops init sub.octelium.example.com  --kubeconfig /path/to/kueconfig --bootstrap /path/to/bootstrap.yaml
+octops init example.com --bootstrap /path/to/bootstrap.yaml --render-manifests
 `
 
 var Cmd = &cobra.Command{
@@ -73,6 +75,9 @@ func init() {
 
 	Cmd.PersistentFlags().StringVarP(&cmdArgs.BootstrapFile, "bootstrap", "", "",
 		`Bootstrap configuration file path`,
+	)
+	Cmd.PersistentFlags().BoolVar(&cmdArgs.RenderManifests, "render-manifests", false,
+		`Render the Kubernetes manifests created by this command without applying them`,
 	)
 
 	Cmd.MarkFlagRequired("bootstrap")
@@ -127,6 +132,32 @@ func doCmd(cmd *cobra.Command, args []string) error {
 
 	zap.S().Debugf("Chosen cluster domain: %s", clusterDomain)
 
+	region, err := getRegion()
+	if err != nil {
+		return err
+	}
+
+	bootstrap, err := getBootstrap()
+	if err != nil {
+		return err
+	}
+
+	if err := validateBootstrap(bootstrap); err != nil {
+		return errors.Errorf("Bootstrap validation error: %+v", err)
+	}
+
+	opts := &install.Opts{
+		ClusterDomain:     clusterDomain,
+		Region:            region,
+		Bootstrap:         bootstrap,
+		Version:           cmdArgs.Version,
+		AuthTokenSavePath: os.Getenv("OCTELIUM_AUTH_TOKEN_SAVE_PATH"),
+	}
+
+	if cmdArgs.RenderManifests {
+		return install.RenderManifests(cmd.OutOrStdout(), opts)
+	}
+
 	cfg, err := BuildConfigFromFlags("", cmdArgs.KubeConfigFilePath)
 	if err != nil {
 		return err
@@ -138,6 +169,35 @@ func doCmd(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	opts.K8sC = k8sC
+
+	return install.DoInstall(ctx, opts)
+}
+
+func getBootstrap() (*cbootstrapv1.Config, error) {
+	var bootstrapBytes []byte
+	var err error
+	if cmdArgs.BootstrapFile == "-" {
+		bootstrapBytes, err = io.ReadAll(os.Stdin)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		bootstrapBytes, err = os.ReadFile(cmdArgs.BootstrapFile)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	bootstrap := &cbootstrapv1.Config{}
+	if err := pbutils.UnmarshalYAML(bootstrapBytes, bootstrap); err != nil {
+		return nil, err
+	}
+
+	return bootstrap, nil
+}
+
+func getRegion() (*corev1.Region, error) {
 	region := &corev1.Region{
 		Kind: ucorev1.KindRegion,
 		Metadata: &metav1.Metadata{
@@ -151,7 +211,7 @@ func doCmd(cmd *cobra.Command, args []string) error {
 		zap.L().Debug("Adding region external IP", zap.String("addr", val))
 		extIPsBytes, err := json.Marshal([]string{val})
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		if region.Metadata.SystemLabels == nil {
@@ -161,36 +221,7 @@ func doCmd(cmd *cobra.Command, args []string) error {
 		region.Metadata.SystemLabels["external-ips"] = string(extIPsBytes)
 	}
 
-	bootstrap := &cbootstrapv1.Config{}
-	var bootstrapBytes []byte
-	if cmdArgs.BootstrapFile == "-" {
-		bootstrapBytes, err = io.ReadAll(os.Stdin)
-		if err != nil {
-			return err
-		}
-	} else {
-		bootstrapBytes, err = os.ReadFile(cmdArgs.BootstrapFile)
-		if err != nil {
-			return err
-		}
-	}
-
-	if err := pbutils.UnmarshalYAML(bootstrapBytes, bootstrap); err != nil {
-		return err
-	}
-
-	if err := validateBootstrap(bootstrap); err != nil {
-		return errors.Errorf("Bootstrap validation error: %+v", err)
-	}
-
-	return install.DoInstall(ctx, &install.Opts{
-		ClusterDomain:     clusterDomain,
-		Region:            region,
-		Bootstrap:         bootstrap,
-		K8sC:              k8sC,
-		Version:           cmdArgs.Version,
-		AuthTokenSavePath: os.Getenv("OCTELIUM_AUTH_TOKEN_SAVE_PATH"),
-	})
+	return region, nil
 }
 
 func validateBootstrap(bs *cbootstrapv1.Config) error {
