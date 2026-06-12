@@ -21,7 +21,7 @@ import (
 	"github.com/octelium/octelium/apis/main/corev1"
 	"github.com/octelium/octelium/apis/main/metav1"
 	"github.com/octelium/octelium/cluster/common/tests"
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDoInit(t *testing.T) {
@@ -29,7 +29,7 @@ func TestDoInit(t *testing.T) {
 	ctx := context.Background()
 
 	tst, err := tests.Initialize(nil)
-	assert.Nil(t, err)
+	require.NoError(t, err)
 	t.Cleanup(func() {
 		tst.Destroy()
 	})
@@ -44,7 +44,7 @@ func TestDoInit(t *testing.T) {
 			},
 		},
 	})
-	assert.Nil(t, err)
+	require.NoError(t, err)
 
 	// initialize twice
 	err = setClusterResources(ctx, &Opts{
@@ -56,5 +56,5 @@ func TestDoInit(t *testing.T) {
 			},
 		},
 	})
-	assert.Nil(t, err)
+	require.NoError(t, err)
 }
