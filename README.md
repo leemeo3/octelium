@@ -100,6 +100,13 @@ chmod +x install-cluster.sh
 
 Once the _Cluster_ is installed. You can start managing it as shown in the guide [here](https://octelium.com/docs/octelium/latest/overview/management).
 
+If you need to read the initial authentication token from automation instead of copying it from stdout, set `OCTELIUM_AUTH_TOKEN_SAVE_PATH` before running the installer:
+
+```bash
+export OCTELIUM_AUTH_TOKEN_SAVE_PATH="/tmp/octelium-auth-token"
+./install-cluster.sh --domain <DOMAIN>
+```
+
 ## Try Octelium in a Codespace
 
 You can install and manage a demo Octelium _Cluster_ inside a GitHub Codespace without having to install it on a real VM/machine/Kubernetes cluster and simply use it as a playground to get familiar with how the _Cluster_ is managed. Visit the playground GitHub repository [here](https://github.com/octelium/playground) and run it in a Codespace then follow the README instructions there to install the _Cluster_ and start interacting with it.
